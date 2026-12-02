@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:endog_racing/core/constants/app_colors.dart';
 import 'package:provider/provider.dart';
+import '../../absensi/providers/absensi_provider.dart';
 import '../providers/sales_provider.dart';
 import 'sales_dashboard_screen.dart';
 import 'transactions/sales_history_screen.dart';
@@ -54,6 +55,10 @@ class _MainSalesScreenState extends State<MainSalesScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+       final absensiProvider = context.read<AbsensiProvider>();
+       absensiProvider.setRole(true);
+       absensiProvider.fetchHistory();
+       context.read<SalesProvider>().fetchSalesDashboard();
        context.read<SalesProvider>().fetchPenjualanForm();
        context.read<SalesProvider>().fetchSalesHistory();
        context.read<SalesProvider>().fetchSalesProfile();

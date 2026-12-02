@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:endog_racing/core/constants/app_colors.dart';
 import 'package:endog_racing/shared/widgets/notification_bell.dart';
 import 'package:endog_racing/core/utils/currency_formatter.dart';
+import 'package:endog_racing/features/absensi/providers/absensi_provider.dart';
 import 'package:endog_racing/features/auth/providers/auth_provider.dart';
 import 'package:endog_racing/features/sales/providers/sales_provider.dart';
 
@@ -405,6 +406,8 @@ class SalesProfileScreen extends StatelessWidget {
                       );
 
                       if (confirm == true && context.mounted) {
+                        context.read<AbsensiProvider>().clearHistory();
+                        context.read<SalesProvider>().resetSession();
                         await auth.logout();
                         if (context.mounted) {
                           context.go('/role-selection');

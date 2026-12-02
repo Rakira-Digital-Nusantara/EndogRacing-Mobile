@@ -4,8 +4,9 @@ import 'package:endog_racing/features/sales/providers/sales_provider.dart';
 import 'package:endog_racing/features/auth/providers/auth_provider.dart';
 import 'package:endog_racing/core/utils/currency_formatter.dart';
 import 'package:endog_racing/core/constants/app_colors.dart';
-import 'package:endog_racing/features/sales/screens/profile/sales_absensi_screen.dart';
+import 'package:endog_racing/features/absensi/providers/absensi_provider.dart';
 import 'package:endog_racing/features/sales/screens/transactions/hutang_barang_screen.dart';
+import 'package:endog_racing/features/sales/utils/sales_absensi_guard.dart';
 import 'package:endog_racing/features/notifications/providers/notification_provider.dart';
 import 'package:endog_racing/shared/widgets/notification_bell.dart';
 
@@ -26,6 +27,9 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> with Widget
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final absensi = context.read<AbsensiProvider>();
+      absensi.setRole(true);
+      absensi.checkHistoryHariIni();
       context.read<SalesProvider>().fetchSalesDashboard();
       context.read<SalesProvider>().fetchRekapHarian();
       context.read<SalesProvider>().fetchSaldoBelumDisetor();
@@ -66,6 +70,8 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> with Widget
             await context.read<SalesProvider>().fetchSaldoBelumDisetor();
             if (!mounted) return;
             await context.read<NotificationProvider>().fetchUnreadCount();
+            if (!context.mounted) return;
+            await context.read<AbsensiProvider>().fetchHistory();
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -230,7 +236,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> with Widget
                 ),
                 const SizedBox(height: 20),
                 // Input Data Button (Absensi)
-                _buildPresensiButton(context, sales.dashboardData?['absensi']),
+                _buildPresensiButton(context),
                 const SizedBox(height: 16),
 
                 // Tombol Hutang Barang
@@ -672,17 +678,10 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> with Widget
     );
   }
 
-  Widget _buildPresensiButton(BuildContext context, dynamic absensiData) {
-    bool isMasuk = false;
-    bool isPulang = false;
-
-    if (absensiData is Map) {
-      isMasuk = absensiData['sudah_masuk'] == true;
-      isPulang = absensiData['sudah_pulang'] == true;
-    } else if (absensiData is String) {
-      isMasuk = absensiData.toLowerCase() == 'masuk';
-      isPulang = absensiData.toLowerCase() == 'pulang';
-    }
+  Widget _buildPresensiButton(BuildContext context) {
+    final status = SalesAbsensiStatus.watch(context);
+    final bool isMasuk = status.isAbsenMasuk;
+    final bool isPulang = status.isAbsenPulang;
 
     String btnText = 'Absen Masuk Sales';
     if (isMasuk && !isPulang) btnText = 'Absen Pulang Sales';
@@ -692,19 +691,19 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> with Widget
       width: double.infinity,
       height: 52,
       child: ElevatedButton.icon(
-        onPressed: isPulang ? null : () async {
-           await Navigator.push(
-             context,
-             MaterialPageRoute(
-               builder: (context) => SalesAbsensiScreen(type: (isMasuk && !isPulang) ? 'pulang' : 'masuk'),
-             ),
-           );
-           if (context.mounted) {
-             final dateStr = _selectedDate?.toIso8601String().split('T')[0];
-             context.read<SalesProvider>().fetchSalesDashboard(tanggal: dateStr);
-           }
-        },
-        icon: const Icon(Icons.fingerprint_rounded, size: 20),
+        onPressed: isPulang
+            ? null
+            : () async {
+                await SalesAbsensiGuard.openAbsensi(
+                  context,
+                  type: (isMasuk && !isPulang) ? 'pulang' : 'masuk',
+                );
+                if (context.mounted && _selectedDate != null) {
+                  final dateStr = _selectedDate!.toIso8601String().split('T')[0];
+                  context.read<SalesProvider>().fetchSalesDashboard(tanggal: dateStr);
+                }
+              },
+        icon: Icon(isPulang ? Icons.check_circle : Icons.fingerprint_rounded, size: 20),
         label: Text(
           btnText,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),

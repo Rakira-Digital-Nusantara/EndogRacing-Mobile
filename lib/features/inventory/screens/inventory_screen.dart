@@ -10,12 +10,15 @@ import '../../../core/network/dio_client.dart';
 import '../../../shared/widgets/success_screen.dart';
 import 'package:endog_racing/shared/widgets/notification_bell.dart';
 import '../../home/screens/main_screen.dart';
+
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
   @override
   State<InventoryScreen> createState() => _InventoryScreenState();
 }
-class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProviderStateMixin {
+
+class _InventoryScreenState extends State<InventoryScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _isLoadingPO = false;
   List<dynamic> _pendingPOs = [];
@@ -52,10 +55,11 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         if (_masterProducts.isEmpty) _fetchMasterProducts();
       }
     });
-    
+
     // Fetch initial stock
     _fetchStock();
   }
+
   Future<void> _fetchStock() async {
     if (_isLoadingStock) return;
     setState(() {
@@ -82,6 +86,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       if (mounted) setState(() => _isLoadingStock = false);
     }
   }
+
   Future<void> _fetchHistory() async {
     if (_isLoadingHistory) return;
     setState(() {
@@ -97,7 +102,9 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           setState(() {
             if (historyData is List) {
               _historyList = historyData;
-            } else if (historyData is Map && historyData.containsKey('data') && historyData['data'] is List) {
+            } else if (historyData is Map &&
+                historyData.containsKey('data') &&
+                historyData['data'] is List) {
               _historyList = historyData['data'];
             } else {
               _historyList = [];
@@ -105,7 +112,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           });
         } else {
           setState(() {
-            _historyError = 'Format histori tidak dikenali: type of data is ${data.runtimeType}';
+            _historyError =
+                'Format histori tidak dikenali: type of data is ${data.runtimeType}';
           });
         }
       } else {
@@ -125,6 +133,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       if (mounted) setState(() => _isLoadingHistory = false);
     }
   }
+
   Future<void> _fetchMasterProducts() async {
     if (_isLoadingProducts) return;
     setState(() => _isLoadingProducts = true);
@@ -132,7 +141,9 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       final response = await DioClient().dio.get('/master/product-business');
       if (response.statusCode == 200 && response.data['data'] != null) {
         setState(() {
-          _masterProducts = response.data['data'] is List ? response.data['data'] : [];
+          _masterProducts = response.data['data'] is List
+              ? response.data['data']
+              : [];
         });
       }
     } catch (e) {
@@ -141,18 +152,19 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       if (mounted) setState(() => _isLoadingProducts = false);
     }
   }
+
   Future<void> _fetchPendingPOs() async {
     if (_isLoadingPO) return;
     setState(() => _isLoadingPO = true);
     try {
       final response = await DioClient().dio.get('/pembelian/pending');
-      
+
       if (response.statusCode == 200 && response.data['data'] != null) {
         List<dynamic> poList = response.data['data'];
-        
+
         // Backend sudah memperbaiki endpoint ini sehingga hanya mengembalikan PO yang benar-benar belum ada draf penerimaannya.
         // Kita tidak perlu lagi mem-filter secara lokal.
-        
+
         // Backend has been fixed to include details.product (eager loading)
         setState(() {
           _pendingPOs = poList;
@@ -170,15 +182,15 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               {
                 "sku_product": "PKN-001",
                 "product": {"prd_nama": "Layer Mash"},
-                "qty": 50
+                "qty": 50,
               },
               {
                 "sku_product": "PKN-002",
                 "product": {"prd_nama": "Vita Stress"},
-                "qty": 20
-              }
-            ]
-          }
+                "qty": 20,
+              },
+            ],
+          },
         ];
       });
     } finally {
@@ -187,6 +199,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       }
     }
   }
+
   @override
   void dispose() {
     _tabController.dispose();
@@ -197,9 +210,11 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     }
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
-    final kandangName = context.watch<AuthProvider>().kandang?.kdgNama ?? 'KANDANG';
+    final kandangName =
+        context.watch<AuthProvider>().kandang?.kdgNama ?? 'KANDANG';
     final userFoto = context.watch<AuthProvider>().user?.foto;
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -245,7 +260,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           const NotificationBell(),
           GestureDetector(
             onTap: () {
-              final mainScreen = context.findAncestorStateOfType<MainScreenState>();
+              final mainScreen = context
+                  .findAncestorStateOfType<MainScreenState>();
               if (mainScreen != null) {
                 mainScreen.changeTab(3);
               }
@@ -255,17 +271,19 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               child: Container(
                 width: 32.0,
                 height: 32.0,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                ),
+                decoration: const BoxDecoration(shape: BoxShape.circle),
                 child: CircleAvatar(
                   radius: 16,
                   backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                  backgroundImage: (userFoto != null && userFoto.isNotEmpty) 
-                    ? NetworkImage(userFoto) 
-                    : null,
+                  backgroundImage: (userFoto != null && userFoto.isNotEmpty)
+                      ? NetworkImage(userFoto)
+                      : null,
                   child: (userFoto == null || userFoto.isEmpty)
-                      ? const Icon(Icons.warehouse_rounded, size: 20, color: AppColors.primary)
+                      ? const Icon(
+                          Icons.warehouse_rounded,
+                          size: 20,
+                          color: AppColors.primary,
+                        )
                       : null,
                 ),
               ),
@@ -278,7 +296,10 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           unselectedLabelColor: Colors.grey.shade500,
           indicatorColor: AppColors.primary,
           indicatorWeight: 3,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          labelStyle: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+          ),
           tabs: const [
             Tab(text: 'Stok Tersedia'),
             Tab(text: 'Penerimaan'),
@@ -287,19 +308,19 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          _buildStokTersediaTab(),
-          _buildPenerimaanTab(),
-        ],
+        children: [_buildStokTersediaTab(), _buildPenerimaanTab()],
       ),
     );
   }
+
   // ===========================================================================
   // TAB 1: STOK TERSEDIA
   // ===========================================================================
   Widget _buildStokTersediaTab() {
     if (_isLoadingStock) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
     }
     if (_stockError.isNotEmpty) {
       return Center(
@@ -312,11 +333,18 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               const SizedBox(height: 16),
               Expanded(
                 child: SingleChildScrollView(
-                  child: Text(_stockError, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                  child: Text(
+                    _stockError,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.red),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              ElevatedButton(onPressed: _fetchStock, child: const Text('Coba Lagi')),
+              ElevatedButton(
+                onPressed: _fetchStock,
+                child: const Text('Coba Lagi'),
+              ),
             ],
           ),
         ),
@@ -327,9 +355,16 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey.shade300),
+            Icon(
+              Icons.inventory_2_outlined,
+              size: 64,
+              color: Colors.grey.shade300,
+            ),
             const SizedBox(height: 16),
-            Text('Stok kosong / tidak ditemukan', style: TextStyle(color: Colors.grey.shade500)),
+            Text(
+              'Stok kosong / tidak ditemukan',
+              style: TextStyle(color: Colors.grey.shade500),
+            ),
           ],
         ),
       );
@@ -342,10 +377,17 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       'Lainnya': [],
     };
     for (var item in _stockList) {
-      final String name = (item['sku_name'] ?? item['sku_product'] ?? '-').toLowerCase();
-      if (name.contains('pakan') || name.contains('mash') || name.contains('konsentrat')) {
+      final String name = (item['sku_name'] ?? item['sku_product'] ?? '-')
+          .toLowerCase();
+      if (name.contains('pakan') ||
+          name.contains('mash') ||
+          name.contains('konsentrat')) {
         groupedStocks['Pakan']!.add(item);
-      } else if (name.contains('obat') || name.contains('vitamin') || name.contains('vita') || name.contains('vaksin') || name.contains('nd')) {
+      } else if (name.contains('obat') ||
+          name.contains('vitamin') ||
+          name.contains('vita') ||
+          name.contains('vaksin') ||
+          name.contains('nd')) {
         groupedStocks['Obat & Vitamin']!.add(item);
       } else if (name.contains('telur')) {
         groupedStocks['Telur']!.add(item);
@@ -379,22 +421,32 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 ),
               ),
               ...items.map((item) {
-                final String name = item['sku_name'] ?? item['sku_product'] ?? '-';
-                final double quantity = double.tryParse(item['stock_akhir']?.toString() ?? '0') ?? 0;
+                final String name =
+                    item['sku_name'] ?? item['sku_product'] ?? '-';
+                final double quantity =
+                    double.tryParse(item['stock_akhir']?.toString() ?? '0') ??
+                    0;
                 final String unit = item['sku_uom'] ?? 'PCS';
                 final String gudang = item['gudang_name'] ?? '';
-                
+
                 IconData icon = Icons.inventory_2_outlined;
                 Color color = const Color(0xFFF59E0B);
-                
+
                 final lowerName = name.toLowerCase();
-                if (lowerName.contains('pakan') || lowerName.contains('mash') || lowerName.contains('konsentrat')) {
+                if (lowerName.contains('pakan') ||
+                    lowerName.contains('mash') ||
+                    lowerName.contains('konsentrat')) {
                   icon = Icons.spa_outlined; // Elegan leaf/spa shape
                   color = const Color(0xFFF59E0B);
-                } else if (lowerName.contains('obat') || lowerName.contains('vitamin') || lowerName.contains('vita') || lowerName.contains('vaksin') || lowerName.contains('nd')) {
+                } else if (lowerName.contains('obat') ||
+                    lowerName.contains('vitamin') ||
+                    lowerName.contains('vita') ||
+                    lowerName.contains('vaksin') ||
+                    lowerName.contains('nd')) {
                   icon = Icons.science_outlined; // Elegan lab flask
                   color = const Color(0xFF2563EB);
-                } else if (lowerName.contains('desinfektan') || lowerName.contains('sanitizer')) {
+                } else if (lowerName.contains('desinfektan') ||
+                    lowerName.contains('sanitizer')) {
                   icon = Icons.sanitizer_outlined;
                   color = const Color(0xFF0D9488);
                 } else if (lowerName.contains('telur')) {
@@ -407,14 +459,23 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (gudang.isNotEmpty) ...[
-                        Text(gudang, style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold)),
+                        Text(
+                          gudang,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                       ],
                       _buildStockCard(
                         name: name,
                         quantity: quantity,
                         unit: unit,
-                        maxCapacity: quantity > 0 ? (quantity * 1.5).clamp(100, 10000).toDouble() : 1000,
+                        maxCapacity: quantity > 0
+                            ? (quantity * 1.5).clamp(100, 10000).toDouble()
+                            : 1000,
                         icon: icon,
                         color: color,
                       ),
@@ -429,6 +490,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       ),
     );
   }
+
   Widget _buildStockCard({
     required String name,
     required double quantity,
@@ -455,7 +517,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
             color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: Row(
@@ -465,10 +527,16 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15), // Transparan agar tidak terlalu pekat
+              color: color.withValues(
+                alpha: 0.15,
+              ), // Transparan agar tidak terlalu pekat
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 28), // Iconnya yang pakai warna solid
+            child: Icon(
+              icon,
+              color: color,
+              size: 28,
+            ), // Iconnya yang pakai warna solid
           ),
           const SizedBox(width: 16),
           // Info & Progress
@@ -492,7 +560,9 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        color: percentage < 0.2 ? const Color(0xFFDC2626) : const Color(0xFF334155),
+                        color: percentage < 0.2
+                            ? const Color(0xFFDC2626)
+                            : const Color(0xFF334155),
                       ),
                     ),
                   ],
@@ -514,6 +584,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       ),
     );
   }
+
   // ===========================================================================
   // ===========================================================================
   // TAB 2: PENERIMAAN
@@ -522,9 +593,12 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     if (_showForm) return _buildPenerimaanFormView();
     return _buildHistoryView();
   }
+
   Widget _buildHistoryView() {
     if (_isLoadingHistory) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
     }
     return RefreshIndicator(
       onRefresh: _fetchHistory,
@@ -542,19 +616,35 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Penerimaan Barang', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text(
+                'Penerimaan Barang',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
           const SizedBox(height: 24),
-          const Text('Riwayat Penerimaan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+          const Text(
+            'Riwayat Penerimaan',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1E293B),
+            ),
+          ),
           const SizedBox(height: 12),
           if (_historyError.isNotEmpty)
             Padding(
               padding: const EdgeInsets.all(16.0),
-              child: Text(_historyError, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
+              child: Text(
+                _historyError,
+                style: const TextStyle(color: Colors.red),
+                textAlign: TextAlign.center,
+              ),
             )
           else if (_historyList.isEmpty)
             Padding(
@@ -564,7 +654,10 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 children: [
                   Icon(Icons.history, size: 64, color: Colors.grey.shade300),
                   const SizedBox(height: 16),
-                  Text('Belum ada riwayat penerimaan', style: TextStyle(color: Colors.grey.shade500)),
+                  Text(
+                    'Belum ada riwayat penerimaan',
+                    style: TextStyle(color: Colors.grey.shade500),
+                  ),
                 ],
               ),
             )
@@ -573,25 +666,42 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               final String poH = item['po_h'] ?? '-';
               final String date = item['tanggal_terima'] ?? '-';
               final poObj = item['po'] ?? item['purchase_order'] ?? {};
-              
-              final String poStatusPenerimaan = poObj['status_penerimaan']?.toString() ?? poObj['status']?.toString() ?? '';
 
-              final String itemStatus = item['status_penerimaan']?.toString() ?? item['status']?.toString() ?? item['rec_status']?.toString() ?? '';
-              
-              final String rawStatus = itemStatus.isNotEmpty && itemStatus.toLowerCase() != 'a' && itemStatus.toLowerCase() != 'n' ? itemStatus : (poStatusPenerimaan.isNotEmpty ? poStatusPenerimaan : '0');
-              
-              String statusLabel = rawStatus.isEmpty ? 'Menunggu Admin' : rawStatus;
+              final String poStatusPenerimaan =
+                  poObj['status_penerimaan']?.toString() ??
+                  poObj['status']?.toString() ??
+                  '';
+
+              final String itemStatus =
+                  item['status_penerimaan']?.toString() ??
+                  item['status']?.toString() ??
+                  item['rec_status']?.toString() ??
+                  '';
+
+              final String rawStatus =
+                  itemStatus.isNotEmpty &&
+                      itemStatus.toLowerCase() != 'a' &&
+                      itemStatus.toLowerCase() != 'n'
+                  ? itemStatus
+                  : (poStatusPenerimaan.isNotEmpty ? poStatusPenerimaan : '0');
+
+              String statusLabel = rawStatus.isEmpty
+                  ? 'Menunggu Admin'
+                  : rawStatus;
               bool isDraft = true;
-              
+
               final lowerStatus = rawStatus.toLowerCase();
               if (lowerStatus.contains('selesai') || rawStatus == '1') {
                 statusLabel = 'Selesai Diterima';
                 isDraft = false;
-              } else if (lowerStatus.contains('draft') || rawStatus == '0' || lowerStatus.contains('pending')) {
+              } else if (lowerStatus.contains('draft') ||
+                  rawStatus == '0' ||
+                  lowerStatus.contains('pending')) {
                 statusLabel = 'Draft / Menunggu Konfirmasi';
                 isDraft = true;
               } else {
-                isDraft = true; // By default if not explicitly finished, it's pending (Orange)
+                isDraft =
+                    true; // By default if not explicitly finished, it's pending (Orange)
               }
 
               return Container(
@@ -604,16 +714,20 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                       color: Colors.black.withValues(alpha: 0.03),
                       blurRadius: 15,
                       offset: const Offset(0, 5),
-                    )
+                    ),
                   ],
                 ),
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    onTap: () => _showDetailBottomSheet(context, item, isDraft: isDraft),
+                    onTap: () =>
+                        _showDetailBottomSheet(context, item, isDraft: isDraft),
                     borderRadius: BorderRadius.circular(20),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 20,
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
@@ -621,12 +735,20 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: isDraft ? Colors.orange.withValues(alpha: 0.15) : const Color(0xFF16A34A).withValues(alpha: 0.15),
+                              color: isDraft
+                                  ? Colors.orange.withValues(alpha: 0.15)
+                                  : const Color(
+                                      0xFF16A34A,
+                                    ).withValues(alpha: 0.15),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              isDraft ? Icons.time_to_leave_outlined : Icons.local_shipping_outlined,
-                              color: isDraft ? Colors.orange : const Color(0xFF16A34A),
+                              isDraft
+                                  ? Icons.time_to_leave_outlined
+                                  : Icons.local_shipping_outlined,
+                              color: isDraft
+                                  ? Colors.orange
+                                  : const Color(0xFF16A34A),
                               size: 24,
                             ),
                           ),
@@ -648,75 +770,114 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                                 const SizedBox(height: 6),
                                 Row(
                                   children: [
-                                    const Icon(Icons.calendar_month_outlined, size: 14, color: Colors.grey),
+                                    const Icon(
+                                      Icons.calendar_month_outlined,
+                                      size: 14,
+                                      color: Colors.grey,
+                                    ),
                                     const SizedBox(width: 4),
-                                      Text(
-                                        date,
-                                        style: const TextStyle(
-                                          fontSize: 13, 
-                                          color: Colors.grey,
-                                          fontWeight: FontWeight.w500,
+                                    Text(
+                                      date,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.grey,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDraft
+                                            ? const Color(0xFFFFFBEB)
+                                            : const Color(0xFFF0FDF4),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: isDraft
+                                              ? Colors.orange.withValues(
+                                                  alpha: 0.2,
+                                                )
+                                              : const Color(
+                                                  0xFF16A34A,
+                                                ).withValues(alpha: 0.2),
                                         ),
                                       ),
-                                      const SizedBox(width: 12),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: isDraft ? const Color(0xFFFFFBEB) : const Color(0xFFF0FDF4),
-                                          borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(
-                                            color: isDraft ? Colors.orange.withValues(alpha: 0.2) : const Color(0xFF16A34A).withValues(alpha: 0.2),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          statusLabel,
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            color: isDraft ? const Color(0xFFD97706) : const Color(0xFF16A34A),
-                                          ),
+                                      child: Text(
+                                        statusLabel,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: isDraft
+                                              ? const Color(0xFFD97706)
+                                              : const Color(0xFF16A34A),
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                            // Chevron right
-                            Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey.shade300, size: 16),
-                          ],
-                        ),
+                          ),
+                          // Chevron right
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: Colors.grey.shade300,
+                            size: 16,
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                );
-              }),
-          ],
-        ),
-      );
-    }
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
   Widget _buildDetailRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 100, child: Text(label, style: const TextStyle(fontSize: 13, color: Colors.grey))),
+          SizedBox(
+            width: 100,
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: Colors.grey),
+            ),
+          ),
           const Text(':', style: TextStyle(fontSize: 13, color: Colors.grey)),
           const SizedBox(width: 8),
-          Expanded(child: Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );
   }
-  void _showDetailBottomSheet(BuildContext context, Map<String, dynamic> item, {bool isDraft = false}) {
+
+  void _showDetailBottomSheet(
+    BuildContext context,
+    Map<String, dynamic> item, {
+    bool isDraft = false,
+  }) {
     final String poH = item['po_h'] ?? '-';
     final String terimaCode = item['terima_code'] ?? '-';
     final String gudang = item['gudang_code'] ?? '-';
     final String tglTerima = item['tanggal_terima'] ?? '-';
     final String penerima = item['penerima_name'] ?? '-';
     // ignore: unused_local_variable
-    final String? foto = item['foto_surat_jalan']; // Can be rendered later if backend provides full URL
+    final String? foto =
+        item['foto_surat_jalan']; // Can be rendered later if backend provides full URL
     final List<dynamic> details = item['details'] ?? [];
     showModalBottomSheet(
       context: context,
@@ -725,7 +886,9 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       builder: (context) {
         return Container(
           padding: const EdgeInsets.all(24),
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -739,11 +902,21 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text('Detail Penerimaan: $poH', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                Text(
+                  'Detail Penerimaan: $poH',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -761,7 +934,10 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                       _buildDetailRow('Penerima', penerima),
                       if (foto != null && foto.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        const Text('Foto Surat Jalan:', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                        const Text(
+                          'Foto Surat Jalan:',
+                          style: TextStyle(fontSize: 13, color: Colors.grey),
+                        ),
                         const SizedBox(height: 8),
                         GestureDetector(
                           onTap: () {
@@ -770,9 +946,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                               builder: (context) => Dialog(
                                 child: InteractiveViewer(
                                   child: Image.network(
-                                    foto.startsWith('http') 
-                                        ? foto 
-                                        : 'https://api-endogracing.rakiradigital.com/${foto.startsWith('storage/') ? '' : 'storage/'}${foto.startsWith('/') ? foto.substring(1) : foto}',
+                                    DioClient.getStorageUrl(foto),
                                     fit: BoxFit.contain,
                                   ),
                                 ),
@@ -790,28 +964,41 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: Image.network(
-                                foto.startsWith('http') 
-                                    ? foto 
-                                    : 'https://api-endogracing.rakiradigital.com/${foto.startsWith('storage/') ? '' : 'storage/'}${foto.startsWith('/') ? foto.substring(1) : foto}',
+                                DioClient.getStorageUrl(foto),
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(Icons.broken_image, color: Colors.grey, size: 32),
-                                    const SizedBox(height: 4),
-                                    Text('Gagal memuat foto', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
-                                  ],
-                                ),
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.broken_image,
+                                          color: Colors.grey,
+                                          size: 32,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Gagal memuat foto',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                               ),
                             ),
                           ),
                         ),
-                      ]
+                      ],
                     ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text('Item Barang', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const Text(
+                  'Item Barang',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 12),
                 Flexible(
                   child: ListView(
@@ -820,13 +1007,19 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                         ? [
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 24),
-                              child: Center(child: Text('Tidak ada detail barang', style: TextStyle(color: Colors.grey.shade500))),
-                            )
+                              child: Center(
+                                child: Text(
+                                  'Tidak ada detail barang',
+                                  style: TextStyle(color: Colors.grey.shade500),
+                                ),
+                              ),
+                            ),
                           ]
                         : details.map((d) {
                             final sku = d['sku_product'] ?? '-';
                             final qtyPo = d['qty_po']?.toString() ?? '0';
-                            final qtyTerima = d['qty_terima']?.toString() ?? '0';
+                            final qtyTerima =
+                                d['qty_terima']?.toString() ?? '0';
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: Container(
@@ -834,24 +1027,59 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.grey.shade200),
-                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 2, offset: const Offset(0, 1))],
+                                  border: Border.all(
+                                    color: Colors.grey.shade200,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.02,
+                                      ),
+                                      blurRadius: 2,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
                                 ),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Row(
                                       children: [
-                                        const Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.primary),
+                                        const Icon(
+                                          Icons.inventory_2_outlined,
+                                          size: 20,
+                                          color: AppColors.primary,
+                                        ),
                                         const SizedBox(width: 8),
-                                        Text(sku, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                        Text(
+                                          sku,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                     Column(
-                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
                                       children: [
-                                        Text('Dipesan: $qtyPo', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                                        Text('Diterima: $qtyTerima', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                                        Text(
+                                          'Dipesan: $qtyPo',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Diterima: $qtyTerima',
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ],
@@ -870,9 +1098,14 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF1E293B),
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                    child: const Text('Tutup', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Tutup',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
               ],
@@ -882,9 +1115,12 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       },
     );
   }
+
   Widget _buildPenerimaanFormView() {
     if (_isLoadingPO) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
     }
     if (_pendingPOs.isEmpty) {
       return Center(
@@ -893,13 +1129,16 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           children: [
             Icon(Icons.inbox_outlined, size: 64, color: Colors.grey.shade400),
             const SizedBox(height: 16),
-            Text('Belum ada pesanan yang datang', style: TextStyle(color: Colors.grey.shade500)),
+            Text(
+              'Belum ada pesanan yang datang',
+              style: TextStyle(color: Colors.grey.shade500),
+            ),
             const SizedBox(height: 16),
             TextButton.icon(
               onPressed: () => setState(() => _showForm = false),
               icon: const Icon(Icons.arrow_back),
               label: const Text('Kembali ke Riwayat'),
-            )
+            ),
           ],
         ),
       );
@@ -918,7 +1157,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 10,
               offset: const Offset(0, 4),
-            )
+            ),
           ],
         ),
         child: Column(
@@ -944,22 +1183,37 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               ],
             ),
             const SizedBox(height: 24),
-            
+
             // 1. Dropdown Kode PO
-            const Text('Kode PO (Surat Jalan)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+            const Text(
+              'Kode PO (Surat Jalan)',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF475569),
+              ),
+            ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _selectedPoCode,
               isExpanded: true,
               hint: const Text('Pilih Kode PO'),
               decoration: InputDecoration(
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
               items: _pendingPOs.map<DropdownMenuItem<String>>((po) {
                 return DropdownMenuItem<String>(
                   value: po['po_h'].toString(),
-                  child: Text(po['po_h'].toString(), style: const TextStyle(fontSize: 14)),
+                  child: Text(
+                    po['po_h'].toString(),
+                    style: const TextStyle(fontSize: 14),
+                  ),
                 );
               }).toList(),
               onChanged: (value) {
@@ -967,45 +1221,68 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   _selectedPoCode = value;
                   for (var item in _receiptItems) {
                     if (item['controller'] is TextEditingController) {
-                       (item['controller'] as TextEditingController).dispose();
+                      (item['controller'] as TextEditingController).dispose();
                     }
                   }
                   _receiptItems.clear();
                   if (value != null) {
-                    _receiptItems.add({'sku': null, 'controller': TextEditingController()});
+                    _receiptItems.add({
+                      'sku': null,
+                      'controller': TextEditingController(),
+                    });
                   }
                 });
               },
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // 1b. Nomor Surat Jalan
-            const Text('Nomor Surat Jalan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+            const Text(
+              'Nomor Surat Jalan',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF475569),
+              ),
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _noSuratJalanController,
               decoration: InputDecoration(
                 hintText: 'Contoh: SJ-2026-09-001',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // 2. Daftar Produk dalam PO (Blind Receipt)
             if (_selectedPoCode != null)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Daftar Produk yang Diterima', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                  const Text(
+                    'Daftar Produk yang Diterima',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   ..._receiptItems.asMap().entries.map((entry) {
                     final int index = entry.key;
                     final item = entry.value;
-                    final controller = item['controller'] as TextEditingController;
-                    
+                    final controller =
+                        item['controller'] as TextEditingController;
+
                     return Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(12),
@@ -1020,10 +1297,19 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Produk ${index + 1}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                              Text(
+                                'Produk ${index + 1}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
                               if (_receiptItems.length > 1)
                                 IconButton(
-                                  icon: const Icon(Icons.delete, color: Colors.red),
+                                  icon: const Icon(
+                                    Icons.delete,
+                                    color: Colors.red,
+                                  ),
                                   onPressed: () {
                                     setState(() {
                                       controller.dispose();
@@ -1032,7 +1318,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                                   },
                                   constraints: const BoxConstraints(),
                                   padding: EdgeInsets.zero,
-                                )
+                                ),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -1041,17 +1327,29 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                             isExpanded: true,
                             hint: const Text('Pilih Produk (SKU)'),
                             decoration: InputDecoration(
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
                             ),
-                            items: _masterProducts.map<DropdownMenuItem<String>>((prod) {
-                              final sku = prod['sku_product']?.toString() ?? '';
-                              final name = prod['sku_name']?.toString() ?? '';
-                              return DropdownMenuItem<String>(
-                                value: sku,
-                                child: Text('$sku - $name', style: const TextStyle(fontSize: 14)),
-                              );
-                            }).toList(),
+                            items: _masterProducts
+                                .map<DropdownMenuItem<String>>((prod) {
+                                  final sku =
+                                      prod['sku_product']?.toString() ?? '';
+                                  final name =
+                                      prod['sku_name']?.toString() ?? '';
+                                  return DropdownMenuItem<String>(
+                                    value: sku,
+                                    child: Text(
+                                      '$sku - $name',
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
+                                  );
+                                })
+                                .toList(),
                             onChanged: (val) {
                               setState(() {
                                 item['sku'] = val;
@@ -1064,22 +1362,30 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               hintText: 'Qty Diterima (Contoh: 50)',
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     );
                   }),
-                  
+
                   const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () {
                         setState(() {
-                          _receiptItems.add({'sku': null, 'controller': TextEditingController()});
+                          _receiptItems.add({
+                            'sku': null,
+                            'controller': TextEditingController(),
+                          });
                         });
                       },
                       icon: const Icon(Icons.add),
@@ -1087,30 +1393,51 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF16A34A),
                         side: const BorderSide(color: Color(0xFF16A34A)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             const SizedBox(height: 16),
-            
+
             // 5. Nama Penerima
-            const Text('Nama Penerima', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+            const Text(
+              'Nama Penerima',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF475569),
+              ),
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _penerimaNameController,
               decoration: InputDecoration(
                 hintText: 'Contoh: Nama anak kandang',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // 6. Foto Surat Jalan
-            const Text('Foto Surat Jalan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+            const Text(
+              'Foto Surat Jalan',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF475569),
+              ),
+            ),
             const SizedBox(height: 8),
             InkWell(
               onTap: () async {
@@ -1130,19 +1457,36 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 decoration: BoxDecoration(
                   color: const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
+                  border: Border.all(
+                    color: Colors.grey.shade300,
+                    style: BorderStyle.solid,
+                  ),
                 ),
                 child: _fotoSuratJalan != null
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.file(_fotoSuratJalan!, fit: BoxFit.cover, width: double.infinity),
+                        child: Image.file(
+                          _fotoSuratJalan!,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                        ),
                       )
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.camera_alt_outlined, size: 32, color: Colors.grey.shade500),
+                          Icon(
+                            Icons.camera_alt_outlined,
+                            size: 32,
+                            color: Colors.grey.shade500,
+                          ),
                           const SizedBox(height: 8),
-                          Text('Ambil Foto Surat Jalan', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                          Text(
+                            'Ambil Foto Surat Jalan',
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 13,
+                            ),
+                          ),
                         ],
                       ),
               ),
@@ -1160,58 +1504,79 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       ),
     );
   }
+
   Future<void> _submitPenerimaan() async {
     // Validasi Basic
-    if (_selectedPoCode == null || _penerimaNameController.text.isEmpty || _fotoSuratJalan == null) {
+    if (_selectedPoCode == null ||
+        _penerimaNameController.text.isEmpty ||
+        _fotoSuratJalan == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Harap pilih PO, isi Nama Penerima, dan lampirkan Foto Surat Jalan')),
+        const SnackBar(
+          content: Text(
+            'Harap pilih PO, isi Nama Penerima, dan lampirkan Foto Surat Jalan',
+          ),
+        ),
       );
       return;
     }
-    
+
     // Validasi isi Qty dan SKU
     bool isAllQtyFilled = true;
     for (var item in _receiptItems) {
-      if (item['sku'] == null || (item['controller'] as TextEditingController).text.isEmpty) {
+      if (item['sku'] == null ||
+          (item['controller'] as TextEditingController).text.isEmpty) {
         isAllQtyFilled = false;
         break;
       }
     }
-    
+
     if (!isAllQtyFilled) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Harap lengkapi SKU dan isi Qty Barang Diterima untuk semua baris produk')),
+        const SnackBar(
+          content: Text(
+            'Harap lengkapi SKU dan isi Qty Barang Diterima untuk semua baris produk',
+          ),
+        ),
       );
       return;
     }
     setState(() => _isSubmitting = true);
     try {
       // Get the selected PO object
-      final selectedPoObj = _pendingPOs.firstWhere((p) => p['po_h'] == _selectedPoCode, orElse: () => {});
+      final selectedPoObj = _pendingPOs.firstWhere(
+        (p) => p['po_h'] == _selectedPoCode,
+        orElse: () => {},
+      );
       final String gudangCode = selectedPoObj['gudang_code']?.toString() ?? '';
-      
+
       final Map<String, dynamic> formDataMap = {
         'po_h': _selectedPoCode,
         'gudang_code': gudangCode,
         'tanggal_terima': DateTime.now().toIso8601String().split('T')[0],
         'penerima_name': _penerimaNameController.text,
-        'no_surat_jalan': _noSuratJalanController.text.isNotEmpty ? _noSuratJalanController.text : '-',
+        'no_surat_jalan': _noSuratJalanController.text.isNotEmpty
+            ? _noSuratJalanController.text
+            : '-',
         'foto_surat_jalan': await MultipartFile.fromFile(
           _fotoSuratJalan!.path,
           filename: _fotoSuratJalan!.path.split('/').last,
         ),
       };
-      
+
       // Loop through all items to create details array (Blind Receipt)
       for (int i = 0; i < _receiptItems.length; i++) {
         final sku = _receiptItems[i]['sku'].toString();
-        final qtyTerima = (_receiptItems[i]['controller'] as TextEditingController).text;
-        
+        final qtyTerima =
+            (_receiptItems[i]['controller'] as TextEditingController).text;
+
         formDataMap['details[$i][sku_product]'] = sku;
         formDataMap['details[$i][qty_terima]'] = qtyTerima;
       }
       final formData = FormData.fromMap(formDataMap);
-      final response = await DioClient().dio.post('/penerimaan-barang', data: formData);
+      final response = await DioClient().dio.post(
+        '/penerimaan-barang',
+        data: formData,
+      );
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -1234,7 +1599,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           builder: (context) => SuccessDialog(
             title: 'Penerimaan Disimpan',
             subtitle: 'Data penerimaan barang berhasil dicatat.',
-            time: '${TimeOfDay.now().hour.toString().padLeft(2, '0')}:${TimeOfDay.now().minute.toString().padLeft(2, '0')} WIB',
+            time:
+                '${TimeOfDay.now().hour.toString().padLeft(2, '0')}:${TimeOfDay.now().minute.toString().padLeft(2, '0')} WIB',
             primaryButtonText: 'Selesai',
             onPrimaryPressed: () {
               Navigator.pop(context);
@@ -1243,17 +1609,22 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(response.data['message'] ?? 'Gagal menyimpan data'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(response.data['message'] ?? 'Gagal menyimpan data'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } on DioException catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      
+
       String errorMessage = 'Terjadi kesalahan koneksi';
       if (e.response != null && e.response?.data != null) {
         try {
-          File('d:/_Kerjaan/_EndogRacing/EndogRacingMobile/debug_error.json').writeAsStringSync(e.response?.data.toString() ?? '');
+          File(
+            'd:/_Kerjaan/_EndogRacing/EndogRacingMobile/debug_error.json',
+          ).writeAsStringSync(e.response?.data.toString() ?? '');
         } catch (_) {}
         final data = e.response?.data;
         if (data is Map) {
@@ -1273,12 +1644,15 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           }
         }
       }
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
     }
   }
 }
-

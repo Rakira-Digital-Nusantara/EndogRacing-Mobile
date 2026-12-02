@@ -8,6 +8,8 @@ import 'package:endog_racing/shared/widgets/notification_bell.dart';
 import 'package:endog_racing/features/sales/screens/transactions/input_penjualan_screen.dart';
 import 'package:endog_racing/features/sales/screens/transactions/retur_tukar_screen.dart';
 import 'package:endog_racing/features/sales/screens/cash/setor_kas_besar_screen.dart';
+import 'package:endog_racing/features/sales/utils/sales_absensi_guard.dart';
+import 'package:endog_racing/features/absensi/providers/absensi_provider.dart';
 
 class SalesHistoryScreen extends StatefulWidget {
   final VoidCallback? onProfileTap;
@@ -55,6 +57,8 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final sales = context.watch<SalesProvider>();
+    final absensiStatus = SalesAbsensiStatus.watch(context);
+    final isLocked = absensiStatus.isLocked;
     final history = sales.salesHistory;
 
     List<Map<String, dynamic>> filteredHistory = history;
@@ -196,8 +200,13 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                     await context.read<SalesProvider>().fetchSalesHistory(
                       customerCode: widget.initialCustomerCode,
                     );
-                    if (mounted) {
+                    if (context.mounted) {
                       await context.read<SalesProvider>().fetchSaldoBelumDisetor();
+                    }
+                    if (context.mounted) {
+                      final absensi = context.read<AbsensiProvider>();
+                      absensi.setRole(true);
+                      await absensi.fetchHistory();
                     }
                   },
                   child: CustomScrollView(
@@ -206,6 +215,9 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                       SliverToBoxAdapter(
                         child: Column(
                           children: [
+                            const SalesAbsensiLockBanner(
+                              margin: EdgeInsets.only(left: 20, right: 20, top: 16),
+                            ),
                             // Cash in hand summary card
                             Padding(
                   padding: const EdgeInsets.only(left: 20, right: 20, top: 16),
@@ -254,30 +266,35 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                           children: [
                             Expanded(
                               child: ElevatedButton.icon(
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const SetorKasBesarScreen(),
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(
-                                  Icons.send_rounded,
-                                  size: 14,
-                                  color: AppColors.primary,
+                                onPressed: () => SalesAbsensiGuard.runOrShowLocked(
+                                  context,
+                                  () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const SetorKasBesarScreen(),
+                                      ),
+                                    );
+                                  },
                                 ),
-                                label: const Text(
-                                  'Setor ke Kas Besar',
+                                icon: Icon(
+                                  isLocked ? Icons.lock_outline : Icons.send_rounded,
+                                  size: 14,
+                                  color: isLocked ? Colors.grey.shade600 : AppColors.primary,
+                                ),
+                                label: Text(
+                                  isLocked
+                                      ? 'Setor ke Kas Besar (Terkunci)'
+                                      : 'Setor ke Kas Besar',
                                   style: TextStyle(
-                                    color: AppColors.primary,
+                                    color: isLocked ? Colors.grey.shade600 : AppColors.primary,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
                                   ),
                                 ),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
+                                  backgroundColor: isLocked ? Colors.grey.shade200 : Colors.white,
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 14,
                                   ),
@@ -469,7 +486,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
                               final item = filteredHistory[index];
-                              return _buildTransactionCard(item);
+                              return _buildTransactionCard(item, isLocked: isLocked);
                             },
                             childCount: filteredHistory.length,
                           ),
@@ -497,15 +514,17 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (_isFabExpanded) ...[
+          if (_isFabExpanded && !isLocked) ...[
             FloatingActionButton.extended(
               heroTag: 'retur_tukar_fab',
               onPressed: () {
                 setState(() => _isFabExpanded = false);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ReturTukarScreen()),
-                );
+                SalesAbsensiGuard.runOrShowLocked(context, () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ReturTukarScreen()),
+                  );
+                });
               },
               backgroundColor: Colors.orange.shade50,
               icon: const Icon(Icons.sync_problem_rounded, color: Colors.orange),
@@ -520,10 +539,12 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
               heroTag: 'buat_penjualan_fab',
               onPressed: () {
                 setState(() => _isFabExpanded = false);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const InputPenjualanScreen()),
-                );
+                SalesAbsensiGuard.runOrShowLocked(context, () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const InputPenjualanScreen()),
+                  );
+                });
               },
               backgroundColor: AppColors.primary,
               icon: const Icon(Icons.add_shopping_cart, color: Colors.white),
@@ -538,14 +559,22 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           FloatingActionButton(
             heroTag: 'main_fab_toggle',
             onPressed: () {
+              if (isLocked) {
+                SalesAbsensiGuard.showLockedSnackBar(context, absensiStatus);
+                return;
+              }
               setState(() {
                 _isFabExpanded = !_isFabExpanded;
               });
             },
-            backgroundColor: _isFabExpanded ? Colors.grey.shade400 : AppColors.primary,
-            elevation: _isFabExpanded ? 0 : 4,
+            backgroundColor: isLocked
+                ? Colors.grey.shade500
+                : (_isFabExpanded ? Colors.grey.shade400 : AppColors.primary),
+            elevation: (isLocked || _isFabExpanded) ? 0 : 4,
             child: Icon(
-              _isFabExpanded ? Icons.close : Icons.add,
+              isLocked
+                  ? Icons.lock_outline
+                  : (_isFabExpanded ? Icons.close : Icons.add),
               color: Colors.white,
             ),
           ),
@@ -554,7 +583,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     );
   }
 
-  Widget _buildTransactionCard(Map<String, dynamic> item) {
+  Widget _buildTransactionCard(Map<String, dynamic> item, {bool isLocked = false}) {
     final statusBayar = (item['status_bayar'] ?? item['status'] ?? '')
         .toString()
         .toUpperCase();
@@ -871,13 +900,17 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                         ],
                       ),
                       ElevatedButton(
-                        onPressed: () => _showTerimaCicilanDialog(
+                        onPressed: () => SalesAbsensiGuard.runOrShowLocked(
                           context,
-                          item,
-                          context.read<SalesProvider>(),
+                          () => _showTerimaCicilanDialog(
+                            context,
+                            item,
+                            context.read<SalesProvider>(),
+                          ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
+                          backgroundColor:
+                              isLocked ? Colors.grey.shade400 : AppColors.primary,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 0,
@@ -888,13 +921,22 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                           minimumSize: const Size(0, 36),
                           elevation: 0,
                         ),
-                        child: const Text(
-                          'Terima Cicilan',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isLocked) ...[
+                              const Icon(Icons.lock_outline, size: 14, color: Colors.white),
+                              const SizedBox(width: 4),
+                            ],
+                            Text(
+                              isLocked ? 'Terkunci' : 'Terima Cicilan',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

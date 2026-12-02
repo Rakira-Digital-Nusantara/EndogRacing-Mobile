@@ -67,8 +67,13 @@ class AbsensiProvider extends ChangeNotifier {
   }
 
   bool _isSales = false;
+  bool get isSales => _isSales;
 
   void setRole(bool isSales) {
+    if (_isSales != isSales) {
+      _history.clear();
+      _errorMessage = null;
+    }
     _isSales = isSales;
   }
 

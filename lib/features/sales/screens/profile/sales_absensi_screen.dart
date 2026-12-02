@@ -8,6 +8,7 @@ import 'package:endog_racing/shared/widgets/success_screen.dart';
 import 'package:endog_racing/features/absensi/selfie_camera_screen.dart';
 import 'package:endog_racing/features/absensi/providers/absensi_provider.dart';
 import 'package:endog_racing/features/auth/providers/auth_provider.dart';
+import 'package:endog_racing/features/sales/providers/sales_provider.dart';
 
 class SalesAbsensiScreen extends StatefulWidget {
   final String type; // dipertahankan untuk backward compatibility
@@ -248,6 +249,8 @@ class _SalesAbsensiScreenState extends State<SalesAbsensiScreen> {
               if (!mounted) return;
               
               if (success) {
+                // Sinkronkan status absensi di SalesProvider juga agar semua tab langsung update
+                context.read<SalesProvider>().fetchSalesDashboard();
                 showDialog(
                   context: context,
                   barrierDismissible: false,

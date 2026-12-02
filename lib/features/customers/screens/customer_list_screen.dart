@@ -5,7 +5,9 @@ import 'package:endog_racing/core/utils/currency_formatter.dart';
 import 'package:endog_racing/features/customers/screens/customer_transaction_history_screen.dart';
 import 'package:endog_racing/features/customers/screens/customer_input_screen.dart';
 
+import 'package:endog_racing/features/absensi/providers/absensi_provider.dart';
 import 'package:endog_racing/features/customers/providers/customer_provider.dart';
+import 'package:endog_racing/features/sales/utils/sales_absensi_guard.dart';
 import 'package:endog_racing/shared/widgets/notification_bell.dart';
 
 class CustomerListScreen extends StatefulWidget {
@@ -29,6 +31,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   @override
   Widget build(BuildContext context) {
     final customerProv = context.watch<CustomerProvider>();
+    final absensiStatus = SalesAbsensiStatus.watch(context);
+    final isLocked = absensiStatus.isLocked;
     // Filter customers
     final customers = customerProv.customers.where((c) {
       final name = (c['customer_name'] ?? '').toString().toLowerCase();
@@ -127,24 +131,41 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
+        onPressed: () => SalesAbsensiGuard.runOrShowLocked(context, () {
           Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const CustomerInputScreen()),
           ).then((_) {
             if (context.mounted) context.read<CustomerProvider>().fetchCustomers();
           });
-        },
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white),
-        label: const Text('Tambah', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        }),
+        backgroundColor: isLocked ? Colors.grey.shade500 : AppColors.primary,
+        elevation: isLocked ? 0 : 6,
+        icon: Icon(
+          isLocked ? Icons.lock_outline : Icons.person_add_alt_1_rounded,
+          color: Colors.white,
+        ),
+        label: Text(
+          isLocked ? 'Terkunci' : 'Tambah',
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
       ),
       body: customerProv.isLoading && customerProv.customers.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: () => customerProv.fetchCustomers(),
+              onRefresh: () async {
+                await customerProv.fetchCustomers();
+                if (context.mounted) {
+                  final absensi = context.read<AbsensiProvider>();
+                  absensi.setRole(true);
+                  await absensi.fetchHistory();
+                }
+              },
               child: Column(
               children: [
+                const SalesAbsensiLockBanner(
+                  margin: EdgeInsets.fromLTRB(20, 16, 20, 0),
+                ),
                 // Search Bar
                 Container(
                   margin: const EdgeInsets.all(20),
@@ -412,7 +433,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                                     children: [
                                       Expanded(
                                         child: OutlinedButton.icon(
-                                          onPressed: () {
+                                          onPressed: () => SalesAbsensiGuard.runOrShowLocked(context, () {
                                             Navigator.push(
                                               context,
                                               MaterialPageRoute(
@@ -421,11 +442,25 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                                             ).then((_) {
                                               if (context.mounted) context.read<CustomerProvider>().fetchCustomers();
                                             });
-                                          },
-                                          icon: const Icon(Icons.edit_rounded, size: 16, color: AppColors.primary),
-                                          label: const Text('Edit Data', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                                          }),
+                                          icon: Icon(
+                                            isLocked ? Icons.lock_outline : Icons.edit_rounded,
+                                            size: 16,
+                                            color: isLocked ? Colors.grey.shade500 : AppColors.primary,
+                                          ),
+                                          label: Text(
+                                            isLocked ? 'Terkunci' : 'Edit Data',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                              color: isLocked ? Colors.grey.shade500 : AppColors.primary,
+                                            ),
+                                          ),
                                           style: OutlinedButton.styleFrom(
-                                            side: const BorderSide(color: AppColors.primary),
+                                            side: BorderSide(
+                                              color: isLocked ? Colors.grey.shade400 : AppColors.primary,
+                                            ),
+                                            backgroundColor: isLocked ? Colors.grey.shade100 : null,
                                             padding: const EdgeInsets.symmetric(vertical: 12),
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                           ),

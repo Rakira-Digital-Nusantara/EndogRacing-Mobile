@@ -26,6 +26,8 @@ class SalesProvider with ChangeNotifier {
   double _totalDisetor = 0.0;
   String? _gudangCode;
   Map<String, dynamic>? _dashboardData;
+  bool _todayAbsenMasuk = false;
+  bool _todayAbsenPulang = false;
   Map<String, dynamic>? _rekapHarianData;
   Map<String, dynamic>? _rekapBulananData;
   Map<String, dynamic>? _riwayatSetoranData;
@@ -51,6 +53,8 @@ class SalesProvider with ChangeNotifier {
   double get totalDisetor => _totalDisetor;
   String? get gudangCode => _gudangCode;
   Map<String, dynamic>? get dashboardData => _dashboardData;
+  bool get isSudahAbsenMasukHariIni => _todayAbsenMasuk;
+  bool get isSudahAbsenPulangHariIni => _todayAbsenPulang;
   Map<String, dynamic>? get rekapHarianData => _rekapHarianData;
   Map<String, dynamic>? get rekapBulananData => _rekapBulananData;
   Map<String, dynamic>? get riwayatSetoranData => _riwayatSetoranData;
@@ -867,6 +871,20 @@ class SalesProvider with ChangeNotifier {
         final data = response.data['data'] ?? response.data;
         if (data is Map) {
           _dashboardData = Map<String, dynamic>.from(data);
+          final todayStr = DateTime.now().toIso8601String().split('T')[0];
+          final isTodayQuery =
+              tanggal == null || tanggal.isEmpty || tanggal == todayStr;
+          if (isTodayQuery) {
+            final absensiData = _dashboardData!['absensi'];
+            if (absensiData is Map) {
+              _todayAbsenMasuk = absensiData['sudah_masuk'] == true;
+              _todayAbsenPulang = absensiData['sudah_pulang'] == true;
+            } else if (absensiData is String) {
+              final lower = absensiData.toLowerCase();
+              _todayAbsenMasuk = lower == 'masuk' || lower == 'pulang';
+              _todayAbsenPulang = lower == 'pulang';
+            }
+          }
         }
       }
     } catch (e) {
@@ -1167,5 +1185,18 @@ class SalesProvider with ChangeNotifier {
     }
   }
 
+  void resetSession() {
+    _dashboardData = null;
+    _todayAbsenMasuk = false;
+    _todayAbsenPulang = false;
+    _salesHistory = [];
+    _salesProfile = null;
+    _riwayatStokMobil = [];
+    _hutangBarangPending = [];
+    _saldoBelumDisetor = 0.0;
+    _totalDiterima = 0.0;
+    _totalDisetor = 0.0;
+    notifyListeners();
+  }
 }
 

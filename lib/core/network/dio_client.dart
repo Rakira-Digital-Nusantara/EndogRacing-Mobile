@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../app/router.dart';
 import '../../features/auth/providers/auth_provider.dart';
+
 /// DioClient adalah konfigurasi HTTP Client utama aplikasi.
 ///
 /// Class ini bertanggung jawab untuk:
@@ -18,7 +20,33 @@ import '../../features/auth/providers/auth_provider.dart';
 /// final response = await dioClient.dio.get('/me');
 /// ```
 class DioClient {
-  static const String baseUrl = 'https://api-endogracing.rakiradigital.com/api';
+  static const String _defaultBaseUrl =
+      'https://api.endogracing.com/api';
+
+  static String get baseUrl {
+    final envUrl = dotenv.isInitialized ? dotenv.env['API_URL']?.trim() : null;
+    if (envUrl != null && envUrl.isNotEmpty) {
+      return envUrl.replaceAll(RegExp(r'/+$'), '');
+    }
+    return _defaultBaseUrl;
+  }
+
+  /// Mengubah path file/gambar dari backend menjadi URL absolut lengkap
+  /// menggunakan root domain dari [baseUrl].
+  static String getStorageUrl(String path) {
+    if (path.isEmpty) return '';
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return path;
+    }
+    // Hapus '/api' di akhir baseUrl untuk mendapatkan root domain server
+    final root = baseUrl.replaceAll(RegExp(r'/api/?$'), '');
+    final cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    final storagePath = cleanPath.startsWith('storage/')
+        ? cleanPath
+        : 'storage/$cleanPath';
+    return '$root/$storagePath';
+  }
+
   late final Dio dio;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   DioClient() {
@@ -43,7 +71,9 @@ class DioClient {
           final token = await _storage.read(key: 'auth_token');
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
-            debugPrint('🔑 DIO_CLIENT: Mengirim token (Length: ${token.length}) ke ${options.path}');
+            debugPrint(
+              '🔑 DIO_CLIENT: Mengirim token (Length: ${token.length}) ke ${options.path}',
+            );
           } else {
             // Jika memanggil /logout tetapi token sudah tidak ada, selesaikan secara lokal tanpa request ke server
             if (options.path.contains('logout')) {
@@ -55,7 +85,9 @@ class DioClient {
                 ),
               );
             }
-            debugPrint('⚠️ DIO_CLIENT: Token KOSONG saat memanggil ${options.path}');
+            debugPrint(
+              '⚠️ DIO_CLIENT: Token KOSONG saat memanggil ${options.path}',
+            );
           }
           handler.next(options); // Lanjutkan request
         },
@@ -66,7 +98,7 @@ class DioClient {
         // --- SAAT TERJADI ERROR ---
         onError: (DioException error, handler) async {
           final context = rootNavigatorKey.currentContext;
-          
+
           if (error.response?.statusCode == 401) {
             // Jangan memproses 401 jika request yang gagal adalah request logout itu sendiri (mencegah loop)
             if (error.requestOptions.path.contains('logout')) {
@@ -84,7 +116,9 @@ class DioClient {
 
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Sesi login telah berakhir. Silakan login kembali.'),
+                  content: Text(
+                    'Sesi login telah berakhir. Silakan login kembali.',
+                  ),
                   backgroundColor: Colors.red,
                   duration: Duration(seconds: 3),
                 ),
@@ -98,7 +132,9 @@ class DioClient {
             if (context != null && context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Terlalu banyak percobaan. Silakan tunggu 1 menit.'),
+                  content: Text(
+                    'Terlalu banyak percobaan. Silakan tunggu 1 menit.',
+                  ),
                   backgroundColor: Colors.orange,
                   duration: Duration(seconds: 4),
                 ),
@@ -107,19 +143,30 @@ class DioClient {
           } else if (error.response?.statusCode == 403) {
             // Cek apakah error 403 adalah validasi operasional yang ditangani layar (misal Belum Absen)
             final data = error.response?.data;
-            final message = (data is Map ? (data['message'] ?? data['error']) : null)?.toString() ?? '';
-            final isBusinessError = message.toLowerCase().contains('absen') ||
+            final message =
+                (data is Map ? (data['message'] ?? data['error']) : null)
+                    ?.toString() ??
+                '';
+            final isBusinessError =
+                message.toLowerCase().contains('absen') ||
                 message.toLowerCase().contains('jam kerja') ||
                 message.toLowerCase().contains('jadwal');
 
             if (!isBusinessError && context != null && context.mounted) {
-              final isIdor = message.toLowerCase().contains('bukan transaksi') ||
+              final isIdor =
+                  message.toLowerCase().contains('bukan transaksi') ||
                   message.toLowerCase().contains('tidak memiliki hak akses');
               showDialog(
                 context: context,
                 builder: (_) => AlertDialog(
                   title: const Text('Akses Ditolak'),
-                  content: Text(isIdor ? 'Ini bukan transaksi Anda.' : (message.isNotEmpty ? message : 'Akses ditolak (403).')),
+                  content: Text(
+                    isIdor
+                        ? 'Ini bukan transaksi Anda.'
+                        : (message.isNotEmpty
+                              ? message
+                              : 'Akses ditolak (403).'),
+                  ),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),

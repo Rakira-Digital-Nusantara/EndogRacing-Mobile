@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:endog_racing/core/constants/app_colors.dart';
+import 'package:endog_racing/features/absensi/providers/absensi_provider.dart';
 import 'package:endog_racing/features/sales/providers/sales_provider.dart';
+import 'package:endog_racing/features/sales/utils/sales_absensi_guard.dart';
 import 'package:endog_racing/shared/widgets/notification_bell.dart';
 
 class SalesStokScreen extends StatefulWidget {
@@ -29,6 +31,8 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
   @override
   Widget build(BuildContext context) {
     final sales = context.watch<SalesProvider>();
+    final absensiStatus = SalesAbsensiStatus.watch(context);
+    final isLocked = absensiStatus.isLocked;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC), // Cool off-white matching Kandang
@@ -123,6 +127,11 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
       body: RefreshIndicator(
         onRefresh: () async {
            await sales.fetchSalesDashboard();
+           if (context.mounted) {
+             final absensi = context.read<AbsensiProvider>();
+             absensi.setRole(true);
+             await absensi.fetchHistory();
+           }
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -130,6 +139,7 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const SalesAbsensiLockBanner(),
               if (sales.dashboardData != null ? (sales.dashboardData!['rincian_stok_mobil'] is List) : true)
                 ...(((sales.dashboardData?['rincian_stok_mobil'] is List && (sales.dashboardData!['rincian_stok_mobil'] as List).isNotEmpty) 
                       ? sales.dashboardData!['rincian_stok_mobil'] as List 
@@ -240,13 +250,14 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
                       icon: Icons.download_rounded,
                       textColor: const Color(0xFF1E293B),
                       iconColor: AppColors.primary,
-                      onTap: () async {
+                      isLocked: isLocked,
+                      onTap: () => SalesAbsensiGuard.runOrShowLocked(context, () async {
                          await context.push('/sales/penarikan');
                          if (context.mounted) {
                            context.read<SalesProvider>().fetchSalesDashboard();
                            context.read<SalesProvider>().fetchRiwayatStokMobil();
                          }
-                      },
+                      }),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -256,13 +267,14 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
                       icon: Icons.upload_rounded,
                       textColor: const Color(0xFF1E293B),
                       iconColor: Colors.red,
-                      onTap: () async {
+                      isLocked: isLocked,
+                      onTap: () => SalesAbsensiGuard.runOrShowLocked(context, () async {
                          await context.push('/sales/retur');
                          if (context.mounted) {
                            context.read<SalesProvider>().fetchSalesDashboard();
                            context.read<SalesProvider>().fetchRiwayatStokMobil();
                          }
-                      },
+                      }),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -272,13 +284,14 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
                       icon: Icons.egg_rounded,
                       textColor: const Color(0xFF1E293B),
                       iconColor: Colors.orange,
-                      onTap: () async {
+                      isLocked: isLocked,
+                      onTap: () => SalesAbsensiGuard.runOrShowLocked(context, () async {
                          await context.push('/sales/lapor-pecah');
                          if (context.mounted) {
                            context.read<SalesProvider>().fetchSalesDashboard();
                            context.read<SalesProvider>().fetchRiwayatStokMobil();
                          }
-                      },
+                      }),
                     ),
                   ),
                 ],
@@ -426,7 +439,11 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
     required Color textColor,
     required Color iconColor,
     required VoidCallback onTap,
+    bool isLocked = false,
   }) {
+    final effectiveIconColor = isLocked ? Colors.grey.shade500 : iconColor;
+    final effectiveTextColor = isLocked ? Colors.grey.shade500 : textColor;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -435,7 +452,7 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isLocked ? Colors.grey.shade100 : Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.grey.shade200),
             boxShadow: [
@@ -453,10 +470,14 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
+                  color: effectiveIconColor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: iconColor, size: 24),
+                child: Icon(
+                  isLocked ? Icons.lock_outline : icon,
+                  color: effectiveIconColor,
+                  size: 24,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -464,7 +485,7 @@ class _SalesStokScreenState extends State<SalesStokScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12, 
-                  color: textColor, 
+                  color: effectiveTextColor, 
                   fontWeight: FontWeight.bold,
                   height: 1.2,
                 ),

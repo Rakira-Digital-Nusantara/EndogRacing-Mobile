@@ -168,6 +168,8 @@ class RiwayatSetorItem {
   final double totalKg;
   final String? petugasNama;
   final String? status;
+  final String? createdAt;
+  final String? catatan;
 
   RiwayatSetorItem({
     required this.setorCode,
@@ -179,9 +181,21 @@ class RiwayatSetorItem {
     required this.totalKg,
     this.petugasNama,
     this.status,
+    this.createdAt,
+    this.catatan,
   });
 
   factory RiwayatSetorItem.fromJson(Map<String, dynamic> json) {
+    final rawCreatedAt = json['rec_datecreated'] ??
+        json['created_at'] ??
+        json['waktu_setor'] ??
+        json['jam_setor'] ??
+        json['waktu'] ??
+        json['jam'] ??
+        json['created_date'] ??
+        json['rec_dateupdate'] ??
+        json['updated_at'];
+
     return RiwayatSetorItem(
       setorCode: json['setor_code']?.toString() ?? '',
       tanggal: json['tanggal_setor']?.toString() ?? json['tanggal']?.toString() ?? '',
@@ -196,6 +210,8 @@ class RiwayatSetorItem {
               : double.tryParse(json['total_kg_ekuivalen']?.toString() ?? json['total_kg']?.toString() ?? '0') ?? 0.0,
       petugasNama: json['petugas_nama']?.toString() ?? json['creator']?['usr_name']?.toString(),
       status: json['status']?.toString() ?? 'Disetor',
+      createdAt: rawCreatedAt?.toString(),
+      catatan: json['catatan']?.toString(),
     );
   }
 }

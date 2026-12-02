@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:endog_racing/core/constants/app_colors.dart';
 import 'package:endog_racing/features/sales/providers/sales_provider.dart';
+import 'package:endog_racing/features/sales/utils/sales_absensi_guard.dart';
 import 'package:endog_racing/shared/widgets/success_screen.dart';
 
 class HutangBarangScreen extends StatefulWidget {
@@ -197,6 +198,8 @@ class _HutangBarangScreenState extends State<HutangBarangScreen> with SingleTick
   @override
   Widget build(BuildContext context) {
     final sales = context.watch<SalesProvider>();
+    final absensiStatus = SalesAbsensiStatus.watch(context);
+    final isLocked = absensiStatus.isLocked;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5F9), // Sleek grayish background
@@ -207,53 +210,62 @@ class _HutangBarangScreenState extends State<HutangBarangScreen> with SingleTick
         elevation: 0,
         centerTitle: true,
       ),
-      body: sales.isLoading && sales.hutangBarangPending.isEmpty
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
-          : RefreshIndicator(
-              onRefresh: _refresh,
-              color: AppColors.primary,
-              backgroundColor: Colors.white,
-              child: sales.hutangBarangPending.isEmpty
-                  ? _buildPremiumEmptyState()
-                  : ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
-                      itemCount: sales.hutangBarangPending.length,
-                      itemBuilder: (context, index) {
-                        final item = sales.hutangBarangPending[index];
-                        final customerName = item['customer_name']?.toString() ?? 'Pelanggan';
-                        final date = item['tanggal']?.toString() ?? '-';
-                        final qty = (item['total_hutang_kg'] as num?)?.toDouble() ?? 0.0;
-                        final code = item['retur_code']?.toString() ?? '';
+      body: Column(
+        children: [
+          const SalesAbsensiLockBanner(
+            margin: EdgeInsets.fromLTRB(20, 16, 20, 0),
+          ),
+          Expanded(
+            child: sales.isLoading && sales.hutangBarangPending.isEmpty
+                ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                : RefreshIndicator(
+                    onRefresh: _refresh,
+                    color: AppColors.primary,
+                    backgroundColor: Colors.white,
+                    child: sales.hutangBarangPending.isEmpty
+                        ? _buildPremiumEmptyState()
+                        : ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+                            itemCount: sales.hutangBarangPending.length,
+                            itemBuilder: (context, index) {
+                              final item = sales.hutangBarangPending[index];
+                              final customerName = item['customer_name']?.toString() ?? 'Pelanggan';
+                              final date = item['tanggal']?.toString() ?? '-';
+                              final qty = (item['total_hutang_kg'] as num?)?.toDouble() ?? 0.0;
+                              final code = item['retur_code']?.toString() ?? '';
 
-                        // Staggered animation
-                        final animation = Tween<double>(begin: 0.0, end: 1.0).animate(
-                          CurvedAnimation(
-                            parent: _animController,
-                            curve: Interval((index / sales.hutangBarangPending.length).clamp(0.0, 1.0), 1.0, curve: Curves.easeOutCubic),
+                              // Staggered animation
+                              final animation = Tween<double>(begin: 0.0, end: 1.0).animate(
+                                CurvedAnimation(
+                                  parent: _animController,
+                                  curve: Interval((index / sales.hutangBarangPending.length).clamp(0.0, 1.0), 1.0, curve: Curves.easeOutCubic),
+                                ),
+                              );
+
+                              return AnimatedBuilder(
+                                animation: animation,
+                                builder: (context, child) {
+                                  return Transform.translate(
+                                    offset: Offset(0, 50 * (1 - animation.value)),
+                                    child: Opacity(
+                                      opacity: animation.value,
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: _buildPremiumCard(customerName, code, date, qty, item, isLocked: isLocked),
+                              );
+                            },
                           ),
-                        );
-
-                        return AnimatedBuilder(
-                          animation: animation,
-                          builder: (context, child) {
-                            return Transform.translate(
-                              offset: Offset(0, 50 * (1 - animation.value)),
-                              child: Opacity(
-                                opacity: animation.value,
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: _buildPremiumCard(customerName, code, date, qty, item),
-                        );
-                      },
-                    ),
-            ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildPremiumCard(String name, String code, String date, double qty, Map<String, dynamic> item) {
+  Widget _buildPremiumCard(String name, String code, String date, double qty, Map<String, dynamic> item, {bool isLocked = false}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
@@ -391,19 +403,31 @@ class _HutangBarangScreenState extends State<HutangBarangScreen> with SingleTick
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: () => _showSelesaiDialog(item),
+                      onPressed: () => SalesAbsensiGuard.runOrShowLocked(
+                        context,
+                        () => _showSelesaiDialog(item),
+                      ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor:
+                            isLocked ? Colors.grey.shade400 : AppColors.primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.check_circle_outline_rounded, size: 20),
-                          SizedBox(width: 8),
-                          Text('Selesaikan Hutang', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 0.2)),
+                          Icon(
+                            isLocked
+                                ? Icons.lock_outline
+                                : Icons.check_circle_outline_rounded,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            isLocked ? 'Terkunci' : 'Selesaikan Hutang',
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 0.2),
+                          ),
                         ],
                       ),
                     ),
